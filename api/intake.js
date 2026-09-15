@@ -1,5 +1,4 @@
-import { appendShippingRow, parseAddr } from '../lib/sheets.js';
-import { createOrderForRow } from './shopify-order.js';
+import { appendShippingRow } from '../lib/sheets.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -143,9 +142,8 @@ export default async function handler(req, res) {
 
       // Mirror the request onto the Fuel Kitchen shipping tracker sheet.
       // Non-fatal: Airtable is the source of truth and the daily sync backfills.
-      let trackerRow = null;
       try {
-        trackerRow = await appendShippingRow({
+        await appendShippingRow({
           name, shipping_address, email, phone,
           requestDate: today,
           product: 'OLILO Sweet Fiber Syrup',
@@ -156,21 +154,6 @@ export default async function handler(req, res) {
         console.error('shipping sheet error:', err);
       }
 
-      // Step 3: Shopify kit order (OLILO Ops) for the same row. Non-fatal.
-      const a = parseAddr(shipping_address);
-      if (a) {
-        try {
-          await createOrderForRow({
-            name, email, phone: phone || '', company: '', note: '',
-            address1: a.line1, apt: a.apt, city: a.city, state: a.state, zip: a.zip,
-            source: 'kit.olilosweet.com', trackerRow,
-          });
-        } catch (err) {
-          console.error('shopify order error:', err);
-        }
-      } else {
-        console.error('shopify order skipped: could not parse address', shipping_address);
-      }
     }
 
     // Notify Joon via email

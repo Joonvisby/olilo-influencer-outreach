@@ -1,6 +1,6 @@
 // Step 3: create the Shopify kit order for a shipping-tracker row.
-// Called by ship.olilosweet.com's proxy (after the Apps Script wrote the row) and by api/intake.js.
-// Auth: header x-olilo-key must equal KIT_API_KEY.
+// Called by the sheet's Apps Script when Joon ticks the "Approve" checkbox on a row
+// (Address to ship/Code.gs → handleApprove). Auth: header x-olilo-key must equal KIT_API_KEY.
 import { googleAccessToken, headerMap, findRowByEmail, sheetGet, sheetWriteCells } from '../lib/sheets.js';
 import { createKitOrder } from '../lib/shopify.js';
 
@@ -30,14 +30,19 @@ export default async function handler(req, res) {
   }
 }
 
-// Shared with api/intake.js. Locates the tracker row when not given, creates the order,
-// and stamps "Shopify #1012" into the row's Notes so Joon can reconcile by eye.
+// Locates the tracker row when not given, refuses to double-order a row that already has a
+// "Shopify #…" stamp in Notes, creates the order, then stamps the order number into Notes.
 export async function createOrderForRow(data) {
   let token = null, cols = null, row = data.trackerRow || null;
   try {
     token = await googleAccessToken();
     cols = await headerMap(token);
     if (!row && data.email) row = (await findRowByEmail(token, cols, data.email, data.name))?.row || null;
+    if (row && cols['Notes']) {
+      const [[existing] = []] = await sheetGet(token, `${cols['Notes']}${row}`);
+      const m = /Shopify (#\d+)/.exec(String(existing || ''));
+      if (m) return { order: { name: m[1], existing: true }, trackerRow: row };
+    }
   } catch (err) {
     console.error('shopify-order: sheet lookup failed (continuing without row):', err.message);
   }
