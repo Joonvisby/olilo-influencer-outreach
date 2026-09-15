@@ -1,3 +1,6 @@
+import { appendShippingRow, parseAddr } from '../lib/sheets.js';
+import { createOrderForRow } from './shopify-order.js';
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
@@ -140,8 +143,9 @@ export default async function handler(req, res) {
 
       // Mirror the request onto the Fuel Kitchen shipping tracker sheet.
       // Non-fatal: Airtable is the source of truth and the daily sync backfills.
+      let trackerRow = null;
       try {
-        await appendToShippingSheet({
+        trackerRow = await appendShippingRow({
           name, shipping_address, email, phone,
           requestDate: today,
           product: 'OLILO Sweet Fiber Syrup',
@@ -150,6 +154,22 @@ export default async function handler(req, res) {
         });
       } catch (err) {
         console.error('shipping sheet error:', err);
+      }
+
+      // Step 3: Shopify kit order (OLILO Ops) for the same row. Non-fatal.
+      const a = parseAddr(shipping_address);
+      if (a) {
+        try {
+          await createOrderForRow({
+            name, email, phone: phone || '', company: '', note: '',
+            address1: a.line1, apt: a.apt, city: a.city, state: a.state, zip: a.zip,
+            source: 'kit.olilosweet.com', trackerRow,
+          });
+        } catch (err) {
+          console.error('shopify order error:', err);
+        }
+      } else {
+        console.error('shopify order skipped: could not parse address', shipping_address);
       }
     }
 
@@ -198,93 +218,4 @@ function buildEmail({ name, igHandle, tiktok_handle, email, phone, shipping_addr
   </table>
   <p style="margin:28px 0 0;font-size:11px;color:#aaa;text-transform:uppercase;letter-spacing:0.08em;">OLILO Seeding Platform · Kit queue</p>
 </div>`;
-}
-
-const STATES = { alabama:'AL',alaska:'AK',arizona:'AZ',arkansas:'AR',california:'CA',colorado:'CO',connecticut:'CT',delaware:'DE',florida:'FL',georgia:'GA',hawaii:'HI',idaho:'ID',illinois:'IL',indiana:'IN',iowa:'IA',kansas:'KS',kentucky:'KY',louisiana:'LA',maine:'ME',maryland:'MD',massachusetts:'MA',michigan:'MI',minnesota:'MN',mississippi:'MS',missouri:'MO',montana:'MT',nebraska:'NE',nevada:'NV','new hampshire':'NH','new jersey':'NJ','new mexico':'NM','new york':'NY','north carolina':'NC','north dakota':'ND',ohio:'OH',oklahoma:'OK',oregon:'OR',pennsylvania:'PA','rhode island':'RI','south carolina':'SC','south dakota':'SD',tennessee:'TN',texas:'TX',utah:'UT',vermont:'VT',virginia:'VA',washington:'WA','west virginia':'WV',wisconsin:'WI',wyoming:'WY' };
-const ABBR = new Set(Object.values(STATES));
-function normState(s) {
-  s = s.trim().replace(/\.$/, '');
-  if (s.length === 2 && ABBR.has(s.toUpperCase())) return s.toUpperCase();
-  return STATES[s.toLowerCase()] || '';
-}
-// Splits the combined "street, city, ST zip, USA[, apt]" blob into sheet columns.
-// Same parser as olilo-kit/scripts/sync-shipments.mjs, plus: anything after the ZIP
-// part is the apt (the form appends the apt/suite field to the end of the address).
-function parseAddr(raw) {
-  if (!raw) return null;
-  let parts = raw.replace(/\n/g, ', ').split(',').map(p => p.trim()).filter(Boolean);
-  parts = parts.filter(p => !['USA','US','U.S.','U.S.A.'].includes(p.toUpperCase()));
-  let apt = '';
-  for (let i = 0; i < parts.length; i++) {
-    if (/^(apt\.?|apartment|unit|suite|ste\.?|#|floor|bldg)\b/i.test(parts[i]) || /^#?\d+[A-Za-z]?$/.test(parts[i])) {
-      apt = parts[i]; parts.splice(i, 1); break;
-    }
-  }
-  let zidx = -1;
-  for (let i = parts.length - 1; i >= 0; i--) if (/\b\d{5}(?:-\d{4})?\b/.test(parts[i])) { zidx = i; break; }
-  if (zidx < 0) return null;
-  if (!apt && zidx < parts.length - 1) apt = parts.slice(zidx + 1).join(', ');
-  const m = parts[zidx].match(/\b(\d{5})(?:-\d{4})?\b/);
-  const zip = m[1];
-  const rem = (parts[zidx].slice(0, m.index) + parts[zidx].slice(m.index + m[0].length)).replace(/,/g, ' ').trim();
-  let state = '', city = '', lineEnd;
-  if (rem === '' || normState(rem)) {
-    state = normState(rem); city = zidx > 0 ? parts[zidx - 1] : ''; lineEnd = zidx - 1;
-  } else {
-    const toks = rem.split(/\s+/);
-    if (toks.length >= 2 && normState(toks.slice(-2).join(' '))) { state = normState(toks.slice(-2).join(' ')); city = toks.slice(0, -2).join(' '); }
-    else if (normState(toks[toks.length - 1])) { state = normState(toks[toks.length - 1]); city = toks.slice(0, -1).join(' '); }
-    else { state = ''; city = rem; }
-    lineEnd = zidx;
-    if (!city && zidx > 0) { city = parts[zidx - 1]; lineEnd = zidx - 1; }
-  }
-  const line1 = parts.slice(0, lineEnd).join(', ');
-  if (!(state && zip && line1)) return null;
-  return { line1, apt, city, state, zip };
-}
-
-// Adds one "Requested" row to the "OLILO × Fuel Kitchen — Shipping Tracker" sheet.
-// Writes A:W only (X/Y are Fuel Kitchen's email checkboxes) plus the Airtable
-// Shipments Id in Z, which is the dedupe key the daily sync script uses.
-async function appendToShippingSheet({ name, shipping_address, email, phone, requestDate, product, quantity, airtableId }) {
-  const { GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET, GOOGLE_OAUTH_REFRESH_TOKEN, SHIPPING_SHEET_ID } = process.env;
-  const TAB = process.env.SHIPPING_SHEET_TAB || 'Tracker';
-  if (!SHIPPING_SHEET_ID || !GOOGLE_OAUTH_REFRESH_TOKEN) throw new Error('sheet env not configured');
-
-  const a = parseAddr(shipping_address);
-  const addr = a || { line1: shipping_address, apt: '', city: '', state: '', zip: '' };
-
-  const tokRes = await fetch('https://oauth2.googleapis.com/token', {
-    method: 'POST',
-    body: new URLSearchParams({
-      client_id: GOOGLE_OAUTH_CLIENT_ID, client_secret: GOOGLE_OAUTH_CLIENT_SECRET,
-      refresh_token: GOOGLE_OAUTH_REFRESH_TOKEN, grant_type: 'refresh_token',
-    }),
-  });
-  if (!tokRes.ok) throw new Error(`google token ${tokRes.status}: ${await tokRes.text()}`);
-  const token = (await tokRes.json()).access_token;
-
-  const base = `https://sheets.googleapis.com/v4/spreadsheets/${SHIPPING_SHEET_ID}/values/`;
-  const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
-  const row = [
-    name, 'Requested', '', requestDate, '',
-    addr.line1, addr.apt, addr.city, addr.state, addr.zip,
-    phone || '', email || '', product, quantity, '',
-    '', a ? '' : 'CHECK ADDRESS — could not split into columns', '', '', '', '', '', '',
-  ];
-  // Append scoped to A:W so the table end is the last real recipient row,
-  // not the bottom of the pre-filled checkbox column (X).
-  const appRes = await fetch(`${base}${encodeURIComponent(`${TAB}!A1:W`)}:append?valueInputOption=RAW&insertDataOption=OVERWRITE`, {
-    method: 'POST', headers, body: JSON.stringify({ values: [row] }),
-  });
-  if (!appRes.ok) throw new Error(`sheets append ${appRes.status}: ${await appRes.text()}`);
-  const updated = (await appRes.json()).updates?.updatedRange || '';
-  const rowNum = updated.match(/!A(\d+)/)?.[1];
-  if (rowNum && airtableId != null) {
-    const zRes = await fetch(`${base}${encodeURIComponent(`${TAB}!Z${rowNum}`)}?valueInputOption=RAW`, {
-      method: 'PUT', headers, body: JSON.stringify({ values: [[String(airtableId)]] }),
-    });
-    if (!zRes.ok) throw new Error(`sheets Z write ${zRes.status}: ${await zRes.text()}`);
-  }
-  return rowNum;
 }

@@ -5,3 +5,6 @@
 
 # Local Airtable backups (contain creator PII — do not publish)
 backups/
+
+# Shopify custom-app token etc. (use .env.shopify.example as template)
+.env.shopify
