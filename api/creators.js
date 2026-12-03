@@ -1,4 +1,8 @@
+import statsHandler from '../lib/stats.js';
+
 export default async function handler(req, res) {
+  // /api/stats is rewritten here (see lib/stats.js); it never reaches the admin list below.
+  if (req.query.stats !== undefined) return statsHandler(req, res);
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
 
   const AIRTABLE_TOKEN = process.env.AIRTABLE_TOKEN;
