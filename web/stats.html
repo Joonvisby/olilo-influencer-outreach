@@ -86,6 +86,21 @@
     font-size: 15.5px; font-weight: 700;
   }
 
+  /* ---------- Their link ---------- */
+  .share {
+    margin-top: 18px; padding: 16px 18px;
+    display: flex; align-items: center; gap: 14px;
+    background: var(--olilo-white); border: 2px solid var(--olilo-black); border-radius: var(--radius-lg);
+  }
+  .share > div { min-width: 0; flex: 1; }
+  .share-label { margin: 0; font-size: 15px; font-weight: 700; }
+  .share-url {
+    margin: 3px 0 0; font-family: var(--font-mono); font-size: 13px; color: var(--fg-2);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .share .btn { margin: 0; flex: none; }
+  .share .btn.done { background: var(--olilo-black); }
+
   /* ---------- Chart ---------- */
   section { margin-top: 40px; }
   h2 {
@@ -219,6 +234,8 @@
     <p class="rate" data-rate hidden></p>
   </div>
 
+  <div data-share></div>
+
   <section data-chart-section hidden>
     <div class="chart-head">
       <h2 data-chart-title>Day by day</h2>
@@ -284,9 +301,10 @@
     catch { return failed(); }
     if (resp.status === 404) return notFound();
     if (!resp.ok) return failed();
-    const { firstName, stats } = await resp.json();
-    if (!stats || !stats.total || stats.total.clicks < 10) return warmingUp(firstName, stats);
-    render(firstName, stats);
+    const { firstName, link, stats } = await resp.json();
+    if (!stats || !stats.total || stats.total.clicks < 10) warmingUp(firstName, stats);
+    else render(firstName, stats);
+    share(app.querySelector('[data-share]'), link);
   }
 
   const notFound = () => state('', "This link doesn't open a stats page",
@@ -298,7 +316,34 @@
     app.innerHTML = `<h1 class="hello">${esc(greet)}</h1>
       <p class="meta">${stats ? esc(updatedLine(stats)) : 'Your first numbers arrive the morning after your link gets clicks.'}</p>
       <div class="state warm"><h2>Numbers show after 10 clicks</h2>
-      <p>Amazon starts reporting a link once it has 10 clicks, which keeps shoppers' purchases private. Share your link, then check back tomorrow morning.</p></div>`;
+      <p>Amazon starts reporting a link once it has 10 clicks, which keeps shoppers' purchases private. Share your link, then check back tomorrow morning.</p></div>
+      <div data-share></div>`;
+  }
+
+  // Their saved Amazon link with a copy button; nothing when there is no link on file.
+  function share(slot, link) {
+    if (!slot || !link) return;
+    const shown = link.replace(/^https:\/\/(www\.)?/, '');
+    slot.className = 'share';
+    slot.innerHTML = `<div><p class="share-label">Your Amazon link</p><p class="share-url">${esc(shown)}</p></div>
+      <button class="btn" type="button">Copy your link</button>`;
+    const btn = slot.querySelector('.btn');
+    let timer;
+    btn.addEventListener('click', async () => {
+      let ok = false;
+      try { await navigator.clipboard.writeText(link); ok = true; }
+      catch {
+        const ta = Object.assign(document.createElement('textarea'), { value: link });
+        ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { ok = document.execCommand('copy'); } catch { ok = false; }
+        ta.remove();
+      }
+      btn.textContent = ok ? 'Copied' : 'Press and hold the link to copy';
+      btn.classList.toggle('done', ok);
+      clearTimeout(timer);
+      timer = setTimeout(() => { btn.textContent = 'Copy your link'; btn.classList.remove('done'); }, 2200);
+    });
   }
 
   function updatedLine(stats) {

@@ -7,6 +7,11 @@ Format per entry:
 
 ---
 
+## 2026-12-03 — "Copy your link" on creator stats pages
+
+- `web/stats.html` — A "Your Amazon link" card with a "Copy your link" button under the totals (and under the "Numbers show after 10 clicks" card before then). Shows only when the creator has a saved link; falls back to a hidden textarea where the clipboard API is blocked.
+- `lib/stats.js` — Also returns the creator's own `Amazon Attribution Link`, only when it is an `https://www.amazon.com/` URL.
+
 ## 2026-12-02 — Creator stats pages at /stats/<token>
 - **Why** — Creators asked to see what their Amazon link sells. Each creator now gets a private page with their own clicks, orders and sales from Amazon Attribution. It shows no commission and nothing about other creators.
 - `web/stats.html` — New mobile-first page in the OLILO design system: total sales large in Sweet Orange (small $ and cents), clicks and orders, a 1-in-N conversion line, a day-by-day chart (week-by-week past 70 days) with a Clicks / Orders / Sales toggle and striped bars for the last 28 days (still settling), a per-link list when a creator has more than one link, and "How these numbers work". States for loading, under 10 clicks (Amazon shows nothing until then), not found, and load failure. `noindex`, `no-referrer`.
