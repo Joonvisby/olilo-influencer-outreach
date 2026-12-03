@@ -52,4 +52,4 @@ plus `Failed` (parked) and `Declined / No Response`.
 - Airtable field changes go through the API (typecast workaround) — don't rename fields manually in Airtable UI
 - Vercel deployment is live — test locally before pushing
 - **Creator import rule:** When importing a new list (e.g., from Google Sheets), every row must have `DM Draft` populated *before* it lands in Airtable. The import is not complete until every row has a DM. Use `agents/alice-prompt.md` to generate them.
-- **No n8n.** Automation runs through Claude Code sessions or one-off scripts. Do not add references to n8n, webhooks, or scheduled workflows.
+- **No n8n.** Automation runs through Claude Code sessions or one-off scripts. Do not add n8n or new scheduled workflows without Joon's OK. Approved exceptions: the Shopify kit-order webhooks, and two F1 Brain jobs on the Mac mini that write to Creators: the daily stats refresh (06:15) and the affiliate welcome email (every 15 minutes, triggered by ticking `Affiliate Approved`, stamps `Welcome Sent`).

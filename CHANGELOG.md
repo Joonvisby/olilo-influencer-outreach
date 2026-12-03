@@ -7,6 +7,11 @@ Format per entry:
 
 ---
 
+## 2026-12-03 — Affiliate welcome email on approval (Creators fields)
+
+- Airtable **Creators** — New `Affiliate Approved` (checkbox, `fldHtnAJBftf9jBuH`) and `Welcome Sent` (date-time, `fldDJMYgmKuu9fE9N`). Ticking Affiliate Approved makes F1 Brain (Mac mini, every 15 minutes) create the creator's Amazon link and stats page if missing and send the welcome email from hello@olilosweet.com, once; Welcome Sent records when. Clear Welcome Sent to resend. Rows without an `Email` are skipped. Code lives in F1 Brain (`f1brain/welcome.py`, `scripts/affiliate_welcome.py`).
+- `CLAUDE.md` — The "no scheduled workflows" rule now lists the approved exceptions.
+
 ## 2026-12-03 — "Copy your link" on creator stats pages
 
 - `web/stats.html` — A "Your Amazon link" card with a "Copy your link" button under the totals (and under the "Numbers show after 10 clicks" card before then). Shows only when the creator has a saved link; falls back to a hidden textarea where the clipboard API is blocked.
