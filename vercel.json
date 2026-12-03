@@ -2,11 +2,47 @@
   "outputDirectory": "web",
   "framework": null,
   "redirects": [
-    { "source": "/kit", "destination": "/", "permanent": false }
+    {
+      "source": "/kit",
+      "destination": "/",
+      "permanent": false
+    }
   ],
   "rewrites": [
-    { "source": "/admin", "destination": "/admin.html" },
-    { "source": "/kanban", "destination": "/kanban.html" },
-    { "source": "/apply", "destination": "/apply.html" }
+    {
+      "source": "/admin",
+      "destination": "/admin.html"
+    },
+    {
+      "source": "/kanban",
+      "destination": "/kanban.html"
+    },
+    {
+      "source": "/apply",
+      "destination": "/apply.html"
+    },
+    {
+      "source": "/stats/:token",
+      "destination": "/stats.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/stats/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    }
   ]
 }

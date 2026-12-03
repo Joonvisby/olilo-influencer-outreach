@@ -7,6 +7,14 @@ Format per entry:
 
 ---
 
+## 2026-12-02 — Creator stats pages at /stats/<token>
+- **Why** — Creators asked to see what their Amazon link sells. Each creator now gets a private page with their own clicks, orders and sales from Amazon Attribution. It shows no commission and nothing about other creators.
+- `web/stats.html` — New mobile-first page in the OLILO design system: total sales large in Sweet Orange (small $ and cents), clicks and orders, a 1-in-N conversion line, a day-by-day chart (week-by-week past 70 days) with a Clicks / Orders / Sales toggle and striped bars for the last 28 days (still settling), a per-link list when a creator has more than one link, and "How these numbers work". States for loading, under 10 clicks (Amazon shows nothing until then), not found, and load failure. `noindex`, `no-referrer`.
+- `api/stats.js` — New. Looks up one Creators row by `Stats Token` (validated as 20–64 URL-safe chars, so it is safe inside the formula) and returns only the first name and `Stats Data`. Archived rows and unknown tokens get 404. CDN-cached 5 minutes.
+- `vercel.json` — Rewrite `/stats/:token` → `/stats.html`; `noindex`, `no-referrer`, `no-store` headers on `/stats/*`.
+- **Airtable (Creators)** — three new fields: `Stats Token` (private key in the page URL; clear it to revoke, the next update issues a new one), `Stats Data` (JSON written daily by F1 Brain, don't edit), `Attribution Source` (console-made Attribution links that belong to the creator, one per line as `Campaign / Ad group`).
+- The data is written by F1 Brain (`f1-brain/f1brain/creator_stats.py`, daily via launchd, or "Update stats now" on its Influencers page). This site only reads it.
+
 ## 2026-07-28 — Deployed the "Owner" field-rename fix (admin was still empty in prod)
 - **Why** — The 2026-06-26 fix below was written locally but never committed or deployed, so `kit.olilosweet.com/admin` kept showing zero creators. Verified the Airtable token/base were fine and the deployed function was still requesting the dead `Assigned To` field; committed the pending fix set and redeployed to Vercel.
 - Also shipped with it (same pending set): `api/update-creator.js` now allows `Nurturing` status + `Nurturing Started` field and sends `typecast: true`; `airtable/schema.md` updated.

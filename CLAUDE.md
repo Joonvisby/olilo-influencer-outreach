@@ -21,6 +21,7 @@ Airtable-backed CRM + public intake form for influencer seeding. Tracks ~195 cre
 
 - `web/admin.html` — main admin view (filter tabs, status, tier, category, "contacted by")
 - `web/kanban.html` — kanban view
+- `web/stats.html` + `api/stats.js` — a creator's private Amazon stats page at `/stats/<Stats Token>`; read-only, data written daily by F1 Brain into Creators → `Stats Data`
 - `agents/alice-prompt.md` — outreach copywriting system prompt (DMs + emails)
 - `CHANGELOG.md` — update log, one entry per change (most recent first)
 

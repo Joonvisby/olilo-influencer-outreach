@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Your OLILO stats</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#F7F2E0">
+<link rel="icon" type="image/png" href="/assets/favicon-o-blue.png">
+<link rel="apple-touch-icon" href="/assets/favicon-o-blue.png">
+<link rel="stylesheet" href="/colors_and_type.css">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg-page);
+    background-image:
+      radial-gradient(circle at 15% 25%, rgba(51,27,10,0.06) 0 0.8px, transparent 1.2px),
+      radial-gradient(circle at 70% 70%, rgba(51,27,10,0.05) 0 0.6px, transparent 1px),
+      radial-gradient(circle at 40% 50%, rgba(51,27,10,0.04) 0 0.5px, transparent 0.9px);
+    background-size: 120px 120px, 160px 160px, 90px 90px;
+    color: var(--fg-1);
+    font-family: var(--font-body);
+    font-weight: 500;
+    min-height: 100vh;
+    -webkit-text-size-adjust: 100%;
+  }
+  .num { font-variant-numeric: tabular-nums; }
+  :focus-visible { outline: 3px solid var(--olilo-sweet-orange); outline-offset: 3px; border-radius: 6px; }
+
+  /* ---------- Frame ---------- */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    max-width: 640px; margin: 0 auto; padding: 20px 22px 0;
+  }
+  .topbar img { height: 28px; width: auto; display: block; }
+  .topbar .kicker {
+    font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.06em; color: var(--fg-2);
+  }
+  main { max-width: 640px; margin: 0 auto; padding: 28px 22px 56px; }
+
+  /* ---------- Greeting ---------- */
+  h1.hello {
+    font-family: var(--font-headline); font-weight: 900;
+    font-size: clamp(2.4rem, 9vw, 3.6rem); line-height: 0.95; letter-spacing: -0.02em;
+    margin: 0; text-wrap: balance;
+  }
+  .meta { margin: 12px 0 0; font-size: 15px; line-height: 1.45; color: var(--fg-2); }
+
+  /* ---------- The sticker: total sales ---------- */
+  .total {
+    margin-top: 28px;
+    background: var(--olilo-white);
+    border: 2.5px solid var(--olilo-black);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-pop);
+    overflow: hidden;
+  }
+  .total-top { padding: 22px 22px 18px; }
+  .sales {
+    font-family: var(--font-headline); font-weight: 900;
+    font-size: clamp(3.6rem, 18vw, 5.4rem); line-height: 0.9; letter-spacing: -0.03em;
+    color: var(--olilo-sweet-orange);
+    display: flex; align-items: flex-start;
+    margin: 0 0 10px;
+  }
+  .sales .cur { font-size: 0.5em; line-height: 1.2; margin-right: 0.04em; }
+  .sales .cents { font-size: 0.42em; line-height: 1.25; margin-left: 0.06em; letter-spacing: 0; }
+  .sales-label { font-size: 17px; font-weight: 700; margin: 0; }
+  .settling { margin: 10px 0 0; font-size: 14.5px; line-height: 1.45; color: var(--fg-2); max-width: 46ch; }
+  .pair {
+    display: grid; grid-template-columns: 1fr 1fr;
+    border-top: 2px solid var(--olilo-black);
+  }
+  .pair > div { padding: 14px 22px 16px; }
+  .pair > div + div { border-left: 2px solid var(--olilo-black); }
+  .pair b {
+    display: block; font-family: var(--font-headline); font-weight: 900;
+    font-size: 2.1rem; line-height: 1; letter-spacing: -0.01em;
+  }
+  .pair span { font-size: 15px; color: var(--fg-2); }
+  .rate {
+    margin: 0; padding: 12px 22px 14px;
+    background: var(--olilo-day-yellow); border-top: 2px solid var(--olilo-black);
+    font-size: 15.5px; font-weight: 700;
+  }
+
+  /* ---------- Chart ---------- */
+  section { margin-top: 40px; }
+  h2 {
+    font-family: var(--font-headline); font-weight: 900;
+    font-size: 1.75rem; line-height: 1.05; letter-spacing: -0.01em; margin: 0;
+  }
+  .chart-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .seg {
+    display: inline-flex; padding: 3px; gap: 2px;
+    background: var(--olilo-white); border: 2px solid var(--olilo-black); border-radius: var(--radius-pill);
+  }
+  .seg button {
+    appearance: none; border: 0; background: transparent; cursor: pointer;
+    font-family: var(--font-mono); font-size: 13px; font-weight: 500; color: var(--fg-1);
+    padding: 7px 13px; border-radius: var(--radius-pill); min-height: 34px;
+    transition: background var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
+  }
+  .seg button[aria-pressed="true"] { background: var(--olilo-black); color: var(--olilo-cream); }
+  .chart-card {
+    margin-top: 14px; background: var(--olilo-day-blue);
+    border: 2px solid var(--olilo-black); border-radius: var(--radius-lg);
+    padding: 16px 16px 10px;
+  }
+  .readout { margin: 0 2px 10px; font-size: 16px; font-weight: 700; min-height: 1.4em; }
+  .readout small { font-weight: 500; color: var(--fg-2); font-size: 14px; }
+  svg.chart { display: block; width: 100%; height: auto; overflow: visible; }
+  svg.chart .bar { fill: var(--olilo-sweet-orange); cursor: pointer; transition: fill var(--dur-fast) linear; }
+  svg.chart .bar.settling { fill: url(#stripes); }
+  svg.chart .bar.on { fill: var(--olilo-black); }
+  svg.chart .bar:focus { outline: none; }
+  svg.chart .bar:focus-visible { fill: var(--olilo-black); }
+  .axis { display: flex; justify-content: space-between; margin: 6px 0 0; font-size: 13px; color: var(--fg-2); }
+  .legend { display: flex; align-items: center; gap: 8px; margin: 8px 2px 4px; font-size: 13.5px; color: var(--fg-2); }
+  .swatch { width: 14px; height: 14px; border-radius: 3px; border: 1.5px solid var(--olilo-black);
+    background: repeating-linear-gradient(135deg, var(--olilo-sweet-orange) 0 3px, var(--olilo-dawn-orange) 3px 6px); }
+
+  /* ---------- Links ---------- */
+  .links { list-style: none; margin: 14px 0 0; padding: 0; }
+  .links li { padding: 14px 0; border-bottom: 1.5px solid var(--border-2); }
+  .links li:first-child { border-top: 1.5px solid var(--border-2); }
+  .link-name { display: flex; justify-content: space-between; gap: 12px; font-size: 17px; font-weight: 700; }
+  .link-name small { display: block; font-weight: 500; font-size: 14px; color: var(--fg-2); }
+  .meter { height: 8px; margin-top: 10px; border-radius: var(--radius-pill); background: var(--olilo-black-08); overflow: hidden; }
+  .meter i { display: block; height: 100%; background: var(--olilo-sweet-orange); border-radius: inherit; }
+  .link-stats { margin-top: 6px; font-size: 14.5px; color: var(--fg-2); }
+
+  /* ---------- How it works ---------- */
+  details {
+    margin-top: 40px; background: var(--olilo-white);
+    border: 2px solid var(--olilo-black); border-radius: var(--radius-lg);
+  }
+  summary {
+    list-style: none; cursor: pointer; padding: 16px 20px;
+    font-family: var(--font-headline); font-weight: 900; font-size: 1.3rem;
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::after {
+    content: ""; width: 12px; height: 12px; flex: none;
+    border-right: 3px solid var(--olilo-black); border-bottom: 3px solid var(--olilo-black);
+    transform: rotate(45deg) translateY(-3px); transition: transform var(--dur) var(--ease-out);
+  }
+  details[open] summary::after { transform: rotate(-135deg) translateY(-3px); }
+  details ul { margin: 0; padding: 0 20px 18px 38px; }
+  details li { font-size: 16px; line-height: 1.5; margin: 0 0 10px; max-width: 60ch; }
+
+  footer { margin-top: 28px; }
+  footer p { margin: 0 0 6px; font-size: 14.5px; line-height: 1.5; color: var(--fg-2); }
+
+  /* ---------- States ---------- */
+  .state {
+    margin-top: 28px; padding: 24px 22px;
+    background: var(--olilo-white); border: 2.5px solid var(--olilo-black);
+    border-radius: var(--radius-lg); box-shadow: var(--shadow-pop);
+  }
+  .state h2 { font-size: 1.9rem; }
+  .state p { margin: 10px 0 0; font-size: 17px; line-height: 1.5; max-width: 46ch; }
+  .state.warm { background: var(--olilo-day-blue); }
+  .btn {
+    margin-top: 18px; appearance: none; cursor: pointer;
+    font-family: var(--font-mono); font-size: 14px; font-weight: 700;
+    background: var(--olilo-sweet-orange); color: #fff;
+    border: 2px solid var(--olilo-black); border-radius: var(--radius-pill);
+    padding: 11px 20px; box-shadow: 0 4px 0 var(--olilo-black);
+    transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+  }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--olilo-black); }
+  .sk { background: var(--olilo-black-08); border-radius: 10px; animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: 0.45; } }
+  [hidden] { display: none !important; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+  @media (min-width: 700px) {
+    main { padding-top: 44px; }
+    .topbar { padding-top: 28px; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <img src="/assets/olilo-logo.svg" alt="OLILO">
+  <span class="kicker">Creator stats</span>
+</header>
+
+<main id="app" aria-live="polite">
+  <div aria-hidden="true">
+    <div class="sk" style="height:52px;width:78%"></div>
+    <div class="sk" style="height:18px;width:55%;margin-top:14px"></div>
+    <div class="sk" style="height:250px;margin-top:28px;border-radius:20px"></div>
+    <div class="sk" style="height:200px;margin-top:40px;border-radius:20px"></div>
+  </div>
+  <p style="position:absolute;left:-9999px">Loading your stats</p>
+</main>
+
+<template id="tpl-stats">
+  <h1 class="hello" data-hello></h1>
+  <p class="meta" data-meta></p>
+
+  <div class="total">
+    <div class="total-top">
+      <div class="sales num" data-sales></div>
+      <p class="sales-label">in Amazon sales from your link</p>
+      <p class="settling" data-settling hidden></p>
+    </div>
+    <div class="pair">
+      <div><b class="num" data-clicks></b><span data-clicks-label></span></div>
+      <div><b class="num" data-orders></b><span data-orders-label></span></div>
+    </div>
+    <p class="rate" data-rate hidden></p>
+  </div>
+
+  <section data-chart-section hidden>
+    <div class="chart-head">
+      <h2 data-chart-title>Day by day</h2>
+      <div class="seg" role="group" aria-label="Show on the chart">
+        <button type="button" data-metric="clicks" aria-pressed="true">Clicks</button>
+        <button type="button" data-metric="orders" aria-pressed="false">Orders</button>
+        <button type="button" data-metric="sales" aria-pressed="false">Sales</button>
+      </div>
+    </div>
+    <div class="chart-card">
+      <p class="readout num" data-readout></p>
+      <svg class="chart" data-chart role="img"></svg>
+      <p class="axis num" aria-hidden="true"><span data-axis-from></span><span data-axis-to></span></p>
+      <p class="legend" data-legend hidden><span class="swatch" aria-hidden="true"></span>Last 28 days. These can still change as returns come in.</p>
+    </div>
+  </section>
+
+  <section data-links-section hidden>
+    <h2>Your links</h2>
+    <ul class="links" data-links></ul>
+  </section>
+
+  <details>
+    <summary>How these numbers work</summary>
+    <ul>
+      <li>They update once a day, early in the morning (Pacific time), and cover clicks through the end of the day before.</li>
+      <li>An order counts when someone clicks your link and buys OLILO on Amazon within 14 days.</li>
+      <li>Amazon adjusts the last 28 days as returns come in, so recent sales can still move up or down a little.</li>
+      <li>Amazon shows nothing for a link until it has 10 clicks. That keeps shoppers' purchases private.</li>
+    </ul>
+  </details>
+
+  <footer>
+    <p>Questions about your numbers? Message the OLILO team.</p>
+    <p>Anyone with this link can open your page, so please don't share it.</p>
+  </footer>
+</template>
+
+<script>
+(function () {
+  const app = document.getElementById('app');
+  const token = (location.pathname.split('/')[2] || '').trim();
+  const usd = (n, cents = true) => n.toLocaleString('en-US', {
+    style: 'currency', currency: 'USD',
+    minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0,
+  });
+  const int = n => n.toLocaleString('en-US');
+  const day = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
+  const short = iso => day(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const plural = (n, one, many) => `${int(n)} ${n === 1 ? one : many}`;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function state(kind, title, body, retry) {
+    app.innerHTML = `<div class="state ${kind}"><h2>${esc(title)}</h2><p>${esc(body)}</p>${retry ? '<button class="btn" type="button">Try again</button>' : ''}</div>`;
+    if (retry) app.querySelector('.btn').addEventListener('click', load);
+  }
+
+  async function load() {
+    if (!/^[A-Za-z0-9_-]{20,64}$/.test(token)) return notFound();
+    let resp;
+    try { resp = await fetch(`/api/stats?t=${encodeURIComponent(token)}`); }
+    catch { return failed(); }
+    if (resp.status === 404) return notFound();
+    if (!resp.ok) return failed();
+    const { firstName, stats } = await resp.json();
+    if (!stats || !stats.total || stats.total.clicks < 10) return warmingUp(firstName, stats);
+    render(firstName, stats);
+  }
+
+  const notFound = () => state('', "This link doesn't open a stats page",
+    'It may have been replaced with a new one. Ask the OLILO team for your current link.');
+  const failed = () => state('', "Couldn't load your numbers", 'Check your connection, then try again.', true);
+
+  function warmingUp(name, stats) {
+    const greet = name ? `Hi ${name}, your page is ready.` : 'Your page is ready.';
+    app.innerHTML = `<h1 class="hello">${esc(greet)}</h1>
+      <p class="meta">${stats ? esc(updatedLine(stats)) : 'Your first numbers arrive the morning after your link gets clicks.'}</p>
+      <div class="state warm"><h2>Numbers show after 10 clicks</h2>
+      <p>Amazon starts reporting a link once it has 10 clicks, which keeps shoppers' purchases private. Share your link, then check back tomorrow morning.</p></div>`;
+  }
+
+  function updatedLine(stats) {
+    const at = new Date(stats.updated).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    return `Updated ${at}. Includes everything through ${short(stats.through)}.`;
+  }
+
+  function render(name, stats) {
+    app.innerHTML = '';
+    app.appendChild(document.getElementById('tpl-stats').content.cloneNode(true));
+    const $ = sel => app.querySelector(sel);
+    const t = stats.total;
+
+    $('[data-hello]').textContent = name ? `Hi ${name}, here's how your link is doing.` : "Here's how your link is doing.";
+    $('[data-meta]').textContent = updatedLine(stats);
+
+    countUp($('[data-sales]'), t.sales);
+    $('[data-clicks]').textContent = int(t.clicks);
+    $('[data-clicks-label]').textContent = t.clicks === 1 ? 'click' : 'clicks';
+    $('[data-orders]').textContent = int(t.orders);
+    $('[data-orders-label]').textContent = t.orders === 1 ? 'order' : 'orders';
+
+    const pending = stats.settling && stats.settling.sales;
+    if (pending > 0) {
+      const all = pending >= t.sales - 0.005;
+      const el = $('[data-settling]');
+      el.textContent = all
+        ? 'All of this is from the last 28 days, so it can still change a little if a shopper returns an order.'
+        : `${usd(pending)} of this is from the last 28 days and can still change a little if a shopper returns an order.`;
+      el.hidden = false;
+    }
+    if (t.orders > 0 && t.clicks > 0) {
+      const every = Math.max(1, Math.round(t.clicks / t.orders));
+      const el = $('[data-rate]');
+      el.textContent = every === 1 ? 'Almost every click became an order.' : `About 1 in ${every} clicks became an order.`;
+      el.hidden = false;
+    }
+
+    if (stats.days && stats.days.length) chart(app, stats);
+    links(app, stats.posts || []);
+  }
+
+  // "$209.86" drawn as a small "$", the dollars large and the cents small.
+  function paint(el, value) {
+    const [whole, cents] = usd(value).replace('$', '').split('.');
+    el.innerHTML = `<span class="cur" aria-hidden="true">$</span><span aria-hidden="true">${whole}</span><span class="cents" aria-hidden="true">.${cents}</span>`;
+  }
+
+  function countUp(el, value) {
+    el.setAttribute('role', 'text');
+    el.setAttribute('aria-label', usd(value));
+    paint(el, value);
+    if (reduced || value <= 0) return;
+    const start = performance.now(), dur = 900;
+    const step = now => {
+      const p = Math.min(1, (now - start) / dur), eased = 1 - Math.pow(1 - p, 3);
+      paint(el, value * eased);
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  // --- Chart -------------------------------------------------------------
+  const METRIC = { clicks: 1, orders: 2, sales: 3 };
+  const fmt = (metric, n) => metric === 'sales' ? usd(n) : plural(n, metric.slice(0, -1), metric);
+
+  function series(stats) {
+    // Past ten weeks, daily bars get too thin to tap: group by week instead, counted back
+    // from the latest day so the newest bar is a full week and never reads as a drop.
+    if (stats.days.length <= 70) return { unit: 'day', rows: stats.days.map(d => ({ from: d[0], to: d[0], v: d })) };
+    const rows = [];
+    for (let end = stats.days.length; end > 0; end -= 7) {
+      const wk = stats.days.slice(Math.max(0, end - 7), end);
+      rows.unshift({ from: wk[0][0], to: wk[wk.length - 1][0],
+        v: [wk[0][0], ...[1, 2, 3].map(k => wk.reduce((s, d) => s + d[k], 0))] });
+    }
+    return { unit: 'week', rows };
+  }
+
+  function chart(root, stats) {
+    const section = root.querySelector('[data-chart-section]');
+    section.hidden = false;
+    const { unit, rows } = series(stats);
+    if (unit === 'week') root.querySelector('[data-chart-title]').textContent = 'Week by week';
+    const svg = root.querySelector('[data-chart]');
+    const readout = root.querySelector('[data-readout]');
+    const legend = root.querySelector('[data-legend]');
+    const buttons = [...root.querySelectorAll('.seg button')];
+    let metric = 'clicks';
+
+    const label = (r) => unit === 'day' ? short(r.from) : `Week of ${short(r.from)}`;
+    const resting = () => {
+      const recent = stats.days.slice(-7).reduce((s, d) => s + d[METRIC[metric]], 0);
+      readout.innerHTML = `${esc(fmt(metric, metric === 'sales' ? recent : Math.round(recent)))} <small>in the last 7 days</small>`;
+    };
+
+    function draw() {
+      const W = 600, H = 170, top = 10, bottom = 2, gap = rows.length > 40 ? 2 : 4;
+      const k = METRIC[metric];
+      const max = Math.max(...rows.map(r => r.v[k]), 1);
+      const bw = (W - gap * (rows.length - 1)) / rows.length;
+      const y = v => H - bottom - (v / max) * (H - top - bottom);
+      const shade = metric !== 'clicks';
+      let out = `<defs><pattern id="stripes" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="6" height="6" fill="#FFC1AA"/><rect width="3" height="6" fill="#FB4408"/></pattern></defs>
+        <line x1="0" x2="${W}" y1="${H - bottom}" y2="${H - bottom}" stroke="#331B0A" stroke-width="2"/>`;
+      rows.forEach((r, i) => {
+        const v = r.v[k], x = i * (bw + gap), h = Math.max(v > 0 ? 3 : 0, H - bottom - y(v));
+        const settling = shade && r.to >= stats.settlingFrom;
+        out += `<rect class="bar${settling ? ' settling' : ''}" data-i="${i}" tabindex="0" x="${x.toFixed(1)}" y="${(H - bottom - h).toFixed(1)}"
+          width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(3, bw / 3).toFixed(1)}"
+          aria-label="${esc(label(r))}: ${esc(fmt(metric, v))}"></rect>`;
+        // An invisible full-height target, so a short or empty bar is still easy to tap.
+        out += `<rect data-i="${i}" x="${x.toFixed(1)}" y="${top}" width="${(bw + gap).toFixed(1)}" height="${H - top - bottom}" fill="transparent" aria-hidden="true"></rect>`;
+      });
+      root.querySelector('[data-axis-from]').textContent = short(rows[0].from);
+      root.querySelector('[data-axis-to]').textContent = short(rows[rows.length - 1].to);
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      svg.setAttribute('aria-label', `${unit === 'day' ? 'Daily' : 'Weekly'} ${metric}, ${short(rows[0].from)} to ${short(rows[rows.length - 1].to)}`);
+      svg.innerHTML = out;
+      legend.hidden = !(shade && rows.some(r => r.to >= stats.settlingFrom));
+      resting();
+    }
+
+    const pick = i => {
+      svg.querySelectorAll('.bar.on').forEach(b => b.classList.remove('on'));
+      if (i == null) return resting();
+      const r = rows[i];
+      svg.querySelector(`.bar[data-i="${i}"]`).classList.add('on');
+      readout.innerHTML = `${esc(fmt(metric, r.v[METRIC[metric]]))} <small>${esc(label(r))}</small>`;
+    };
+    const target = e => { const i = e.target.getAttribute && e.target.getAttribute('data-i'); return i == null ? null : Number(i); };
+    svg.addEventListener('pointerover', e => { const i = target(e); if (i != null) pick(i); });
+    svg.addEventListener('pointerdown', e => { const i = target(e); if (i != null) pick(i); });
+    svg.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') pick(null); });
+    svg.addEventListener('focusin', e => { const i = target(e); if (i != null) pick(i); });
+    svg.addEventListener('focusout', () => pick(null));
+
+    buttons.forEach(b => b.addEventListener('click', () => {
+      metric = b.dataset.metric;
+      buttons.forEach(o => o.setAttribute('aria-pressed', String(o === b)));
+      draw();
+    }));
+    draw();
+  }
+
+  // --- Links ---------------------------------------------------------------
+  function links(root, posts) {
+    if (posts.length < 2) return;
+    root.querySelector('[data-links-section]').hidden = false;
+    const top = Math.max(...posts.map(p => p.clicks), 1);
+    root.querySelector('[data-links]').innerHTML = posts.map(p => `
+      <li>
+        <div class="link-name"><span>${esc(p.label)}${p.group ? `<small>${esc(p.group)}</small>` : ''}</span>
+          <span class="num">${esc(usd(p.sales))}</span></div>
+        <div class="meter" aria-hidden="true"><i style="width:${(p.clicks / top * 100).toFixed(1)}%"></i></div>
+        <div class="link-stats num">${esc(plural(p.clicks, 'click', 'clicks'))}, ${esc(plural(p.orders, 'order', 'orders'))}</div>
+      </li>`).join('');
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>
